@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>体積を求めよう！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes bounce-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .bounce-in { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes jump {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .jump { animation: jump 1s infinite; }
+
+        .btn-push {
+            transition: transform 0.1s;
+        }
+        .btn-push:active {
+            transform: translateY(4px);
+        }
+
+        /* くまの吹き出し（上） */
+        .balloon-top {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1rem;
+            border: 4px solid #fb923c;
+        }
+        .balloon-top::before {
+            content: "";
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-top: 14px solid #fb923c;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+        }
+        .balloon-top::after {
+            content: "";
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-top: 10px solid #ffffff;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+        }
+
+        /* くまの吹き出し（左） */
+        .balloon-left {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1rem;
+            border: 4px solid #fb923c;
+        }
+        .balloon-left::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -14px;
+            transform: translateY(-50%);
+            border-right: 14px solid #fb923c;
+            border-top: 12px solid transparent;
+            border-bottom: 12px solid transparent;
+        }
+        .balloon-left::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -8px;
+            transform: translateY(-50%);
+            border-right: 10px solid #ffffff;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+        }
+    </style>
+</head>
+<body class="bg-orange-50 font-sans text-amber-900 h-[100dvh] overflow-hidden overscroll-none select-none touch-manipulation">
+    <div class="max-w-md mx-auto bg-orange-100/50 h-full shadow-lg relative flex flex-col border-x-4 border-orange-200">
+
+        <!-- 1. タイトル画面 -->
+        <div id="screen-title" class="h-full flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="w-full px-4 bounce-in">
+                <div class="balloon-top p-4 mb-4 text-center">
+                    <p class="text-xl font-bold text-orange-600">ぼく、くまちゃん！🐻</p>
+                    <p class="text-lg font-bold mt-1">いっしょに たいせき を<br>おべんきょうしよう！</p>
+                </div>
+            </div>
+            
+            <!-- くまちゃん -->
+            <div class="relative inline-block mt-6 mb-4">
+                <div class="text-[6rem] drop-shadow-md leading-none jump">🐻</div>
+                <!-- 頭の飾り (位置を下げ、サイズを小さく調整) -->
+                <div class="absolute inset-x-0 bottom-[68%] z-10 text-center pointer-events-none">
+                    <div class="kuma-item-head text-4xl inline-block jump"></div>
+                </div>
+                <!-- 首の飾り -->
+                <div class="absolute inset-x-0 top-[75%] z-10 text-center pointer-events-none">
+                    <div class="kuma-item-neck text-5xl inline-block jump"></div>
+                </div>
+            </div>
+            
+            <h1 class="text-4xl font-black text-center text-amber-800 leading-tight mt-6">
+                たいせきを<br>求めよう！
+            </h1>
+            
+            <button onclick="showTitleToLevel()" class="bg-orange-500 hover:bg-orange-600 text-white text-2xl font-bold py-4 px-12 rounded-full shadow-lg border-b-4 border-orange-700 btn-push mt-8 w-full">
+                スタート！
+            </button>
+        </div>
+
+        <!-- 2. レベル選択画面 -->
+        <div id="screen-level" class="hidden h-full flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="flex items-center gap-4 mb-2">
+                <!-- くまちゃん -->
+                <div class="relative inline-block my-2">
+                    <div class="text-6xl leading-none">🐻</div>
+                    <div class="absolute inset-x-0 bottom-[68%] z-10 text-center pointer-events-none">
+                        <div class="kuma-item-head text-2xl inline-block"></div>
+                    </div>
+                    <div class="absolute inset-x-0 top-[75%] z-10 text-center pointer-events-none">
+                        <div class="kuma-item-neck text-3xl inline-block"></div>
+                    </div>
+                </div>
+                <div class="balloon-left p-3 font-bold text-orange-600 text-lg">
+                    どのレベルに<br>ちょうせんする？
+                </div>
+            </div>
+            
+            <button id="btn-level-1" onclick="startGame(1)" class="w-full bg-green-100 hover:bg-green-200 border-4 border-green-500 text-green-800 text-2xl font-bold py-4 rounded-2xl btn-push relative shadow-sm">
+                🌱 初級 (柱体)
+            </button>
+            
+            <button id="btn-level-2" onclick="startGame(2)" class="w-full bg-yellow-100 hover:bg-yellow-200 border-4 border-yellow-500 text-yellow-800 text-2xl font-bold py-4 rounded-2xl btn-push relative opacity-50 cursor-not-allowed shadow-sm">
+                ⭐ 中級 (錐体)
+                <div id="lock-2" class="absolute inset-0 flex items-center justify-center bg-white/60 rounded-xl backdrop-blur-sm text-3xl">🔒</div>
+            </button>
+            
+            <button id="btn-level-3" onclick="startGame(3)" class="w-full bg-red-100 hover:bg-red-200 border-4 border-red-500 text-red-800 text-2xl font-bold py-4 rounded-2xl btn-push relative opacity-50 cursor-not-allowed shadow-sm">
+                🔥 上級 (球・応用)
+                <div id="lock-3" class="absolute inset-0 flex items-center justify-center bg-white/60 rounded-xl backdrop-blur-sm text-3xl">🔒</div>
+            </button>
+        </div>
+
+        <!-- 3. ゲーム画面 -->
+        <div id="screen-game" class="hidden h-full flex flex-col p-3 gap-2">
+            <!-- ヘッダー -->
+            <div class="flex justify-between items-center shrink-0 mb-1">
+                <span id="game-level-text" class="text-base font-bold text-amber-700 bg-white px-3 py-1 rounded-full border-2 border-orange-300 shadow-sm">🌱 初級</span>
+                <span id="game-progress-text" class="text-base font-bold text-white bg-orange-400 px-3 py-1 rounded-full shadow-sm">第 1 / 5 問</span>
+            </div>
+
+            <!-- 問題文 -->
+            <div class="bg-white border-2 border-orange-200 p-3 rounded-xl shrink-0 shadow-sm mt-1 relative">
+                <p id="question-text" class="text-lg font-bold text-amber-900 leading-snug mb-2">
+                    <!-- 問題文が入ります -->
+                </p>
+                <!-- ヒントボタン -->
+                <div class="flex justify-end">
+                    <button onclick="showHint()" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-700 border-2 border-yellow-300 px-3 py-1 rounded-full text-sm font-bold shadow-sm flex items-center gap-1 active:scale-95 transition-transform">
+                        💡 ヒント
+                    </button>
+                </div>
+            </div>
+
+            <!-- 図形表示エリア -->
+            <div class="flex-1 min-h-0 flex items-center justify-center bg-white/60 rounded-xl relative py-1 border-2 border-orange-100 shadow-inner">
+                <div id="vis-container" class="w-full h-full flex justify-center items-center">
+                    <!-- 図形SVGが入ります -->
+                </div>
+            </div>
+
+            <!-- 解答表示エリア -->
+            <div id="answer-display" class="bg-white border-4 border-orange-400 rounded-xl p-2 flex items-center justify-center shrink-0 shadow-sm">
+                <span class="text-orange-400 text-sm font-bold mr-2">こたえ：</span>
+                <span id="current-input" class="text-3xl font-black text-orange-600 tracking-wider h-10 flex items-center"></span>
+                <span id="unit-display" class="text-amber-800 text-lg font-bold ml-2">cm³</span>
+            </div>
+
+            <!-- カスタムテンキー -->
+            <div class="grid grid-cols-3 gap-1 shrink-0 pb-1">
+                <button onclick="inputNumber(1)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">1</button>
+                <button onclick="inputNumber(2)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">2</button>
+                <button onclick="inputNumber(3)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">3</button>
+                <button onclick="inputNumber(4)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">4</button>
+                <button onclick="inputNumber(5)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">5</button>
+                <button onclick="inputNumber(6)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">6</button>
+                <button onclick="inputNumber(7)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">7</button>
+                <button onclick="inputNumber(8)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">8</button>
+                <button onclick="inputNumber(9)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">9</button>
+                <button onclick="clearInput()" class="bg-red-100 hover:bg-red-200 border-2 border-red-300 text-red-600 text-base font-bold py-2 rounded-xl btn-push shadow-sm">けす</button>
+                <button onclick="inputNumber(0)" class="bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">0</button>
+                <button onclick="inputNumber('π')" class="bg-orange-100 hover:bg-orange-200 border-2 border-orange-300 text-orange-700 text-xl font-bold py-2 rounded-xl btn-push shadow-sm">π</button>
+                <button onclick="checkAnswer()" class="col-span-3 bg-orange-500 hover:bg-orange-600 text-white border-b-4 border-orange-700 text-lg font-bold py-2 rounded-xl btn-push mt-1 shadow-md">くまちゃんに こたえる！</button>
+            </div>
+
+            <!-- 解説モーダル -->
+            <div id="explanation-modal" class="absolute inset-0 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm z-20 p-4">
+                <div class="bg-orange-50 rounded-3xl p-4 w-full max-w-sm shadow-2xl bounce-in flex flex-col border-4 border-orange-300 max-h-[90dvh] overflow-y-auto">
+                    
+                    <div class="flex items-center gap-3 mb-4 border-b-2 border-orange-200 pb-2">
+                        <div id="explanation-icon" class="text-4xl"></div>
+                        <div id="explanation-title" class="text-xl font-black"></div>
+                        <div id="explanation-cracker" class="text-4xl hidden ml-auto">🎉</div>
+                    </div>
+
+                    <div class="mb-4 text-center font-bold bg-white p-3 rounded-xl border-2 border-orange-100">
+                        <span class="text-sm text-orange-500">正解は...</span><br>
+                        <span id="explanation-correct-answer" class="text-3xl font-black text-amber-900"></span>
+                        <span id="explanation-correct-unit" class="text-lg text-amber-700"></span>
+                    </div>
+
+                    <div class="flex items-start gap-3 mb-6">
+                        <!-- くまちゃん -->
+                        <div class="relative inline-block mt-2 mb-1">
+                            <div class="text-5xl leading-none jump">🐻</div>
+                            <div class="absolute inset-x-0 bottom-[68%] z-10 text-center pointer-events-none">
+                                <div class="kuma-item-head text-xl inline-block jump"></div>
+                            </div>
+                            <div class="absolute inset-x-0 top-[75%] z-10 text-center pointer-events-none">
+                                <div class="kuma-item-neck text-2xl inline-block jump"></div>
+                            </div>
+                        </div>
+                        <div class="balloon-left p-3 text-sm font-bold text-amber-900 leading-relaxed flex-1 shadow-sm">
+                            <span id="explanation-text"></span>
+                        </div>
+                    </div>
+
+                    <button onclick="nextQuestion()" class="bg-orange-500 hover:bg-orange-600 border-b-4 border-orange-700 text-white text-lg font-bold py-3 px-8 rounded-full btn-push w-full mt-auto shadow-md">
+                        つぎへすすむ！🐾
+                    </button>
+                </div>
+            </div>
+
+            <!-- ヒントモーダル -->
+            <div id="hint-modal" class="absolute inset-0 hidden flex items-center justify-center bg-black/40 backdrop-blur-sm z-30 p-4">
+                <div class="bg-yellow-50 rounded-3xl p-5 w-full max-w-sm shadow-2xl bounce-in flex flex-col border-4 border-yellow-300">
+                    <div class="flex items-center gap-3 mb-4 border-b-2 border-yellow-200 pb-2">
+                        <div class="text-4xl">💡</div>
+                        <div class="text-xl font-black text-yellow-700">くまちゃんのヒント</div>
+                    </div>
+                    <p id="hint-text" class="text-base font-bold text-amber-900 leading-relaxed mb-6 bg-white p-3 rounded-xl border border-yellow-100"></p>
+                    <button onclick="closeHint()" class="bg-yellow-400 hover:bg-yellow-500 border-b-4 border-yellow-600 text-white text-lg font-bold py-2 rounded-full btn-push w-full shadow-md">
+                        わかった！
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 4. 結果画面 -->
+        <div id="screen-result" class="hidden h-full flex flex-col items-center justify-between py-6 px-4">
+            
+            <h2 class="text-3xl font-black text-amber-900 bg-white px-6 py-2 rounded-full border-4 border-orange-300 shadow-sm shrink-0">けっか発表！</h2>
+            
+            <!-- くまちゃんとスコアのエリア -->
+            <div class="flex-1 flex flex-col items-center justify-center w-full min-h-0 py-2">
+                
+                <!-- 巨大くまちゃん -->
+                <div class="relative inline-block mt-8 mb-6">
+                    <!-- エフェクト -->
+                    <div id="result-fx" class="absolute -inset-8 text-[7rem] flex items-center justify-center -z-10 bounce-in" style="animation-delay: 0.2s;">✨</div>
+                    
+                    <div id="result-icon" class="text-[9rem] leading-none bounce-in z-10 relative">🐻</div>
+                    
+                    <!-- 頭の飾り -->
+                    <div class="absolute inset-x-0 bottom-[68%] z-20 text-center pointer-events-none">
+                        <div class="kuma-item-head text-[4rem] inline-block bounce-in" style="animation-delay: 0.3s;"></div>
+                    </div>
+                    
+                    <!-- 首の飾り -->
+                    <div class="absolute inset-x-0 top-[75%] z-20 text-center pointer-events-none">
+                        <div class="kuma-item-neck text-[5rem] inline-block bounce-in" style="animation-delay: 0.3s;"></div>
+                    </div>
+                </div>
+                
+                <div class="text-4xl sm:text-5xl font-black text-orange-600 mt-4 bg-white px-8 py-3 rounded-3xl border-4 border-orange-200 shadow-inner shrink-0 z-10">
+                    <span id="final-score">5</span> <span class="text-2xl text-amber-700">/ 5 問正解</span>
+                </div>
+                
+                <div class="balloon-top p-3 mt-4 w-full max-w-sm text-center shadow-sm shrink-0 z-10">
+                    <p id="result-message" class="text-sm sm:text-base font-bold text-amber-900"></p>
+                </div>
+
+            </div>
+            
+            <!-- ボタンエリア -->
+            <div class="w-full flex flex-col gap-3 shrink-0">
+                <button id="btn-next-level" onclick="goToNextLevel()" class="hidden bg-green-500 hover:bg-green-600 border-b-4 border-green-700 text-white text-xl font-bold py-3 rounded-full btn-push w-full shadow-md">
+                    つぎの級へすすむ！ ✨
+                </button>
+                <button onclick="showLevelSelect()" class="bg-orange-200 hover:bg-orange-300 border-b-4 border-orange-400 text-amber-900 text-xl font-bold py-3 rounded-full btn-push w-full shadow-md">
+                    レベル選択にもどる 🐾
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- やりこみ要素（アイテム管理） ---
+        let unlockedItems = [];
+
+        // くまちゃんの飾りを更新する関数
+        function updateKumaDecoration() {
+            const headItems = document.querySelectorAll('.kuma-item-head');
+            const neckItems = document.querySelectorAll('.kuma-item-neck');
+            
+            let headEmoji = '';
+            if (unlockedItems.includes('crown')) {
+                headEmoji = '👑';
+            } else if (unlockedItems.includes('leaf')) {
+                headEmoji = '🌱';
+            }
+            
+            let neckEmoji = '';
+            if (unlockedItems.includes('ribbon')) {
+                neckEmoji = '🎀';
+            }
+
+            headItems.forEach(el => el.innerText = headEmoji);
+            neckItems.forEach(el => el.innerText = neckEmoji);
+        }
+
+        // --- 乱数ヘルパー ---
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getRandomMultipleOf3(min, max) {
+            let val = getRandomInt(min, max);
+            while (val % 3 !== 0) {
+                val = getRandomInt(min, max);
+            }
+            return val;
+        }
+
+        function getRandomEven(min, max) {
+            let val = getRandomInt(min, max);
+            while (val % 2 !== 0) {
+                val = getRandomInt(min, max);
+            }
+            return val;
+        }
+
+        // --- ランダム問題生成（ヒント付き） ---
+        function generateQuestions(level) {
+            let questions = [];
+
+            if (level === 1) {
+                let s1 = getRandomInt(10, 30), h1 = getRandomInt(3, 10);
+                questions.push({ q: `底面積が ${s1}cm²、高さが ${h1}cm の角柱の体積は？`, a: `${s1 * h1}`, vis: "cube", unit: "cm³", 
+                    hint: "「底面積 × 高さ」で計算できるよ！", 
+                    exp: `角柱の体積は「底面積 × 高さ」だよ！<br> ${s1} × ${h1} = ${s1 * h1} になるクマ！🐻` });
+
+                let r2 = getRandomInt(2, 6), h2 = getRandomInt(3, 10);
+                questions.push({ q: `底面の半径が ${r2}cm、高さが ${h2}cm の円柱の体積は？`, a: `${r2 * r2 * h2}π`, vis: "cylinder", unit: "cm³", 
+                    hint: "まずは底面（円）の面積「半径 × 半径 × π」を出そう！",
+                    exp: `円柱も「底面積 × 高さ」だよ。<br>底面は円だから「半径×半径×π」。<br>${r2} × ${r2} × π × ${h2} = ${r2 * r2 * h2}π だクマ！🐾` });
+
+                let w3 = getRandomInt(2, 6), d3 = getRandomInt(2, 6), h3 = getRandomInt(3, 10);
+                questions.push({ q: `底面が縦${w3}cm、横${d3}cmの長方形で、高さが${h3}cmの四角柱の体積は？`, a: `${w3 * d3 * h3}`, vis: "cube", unit: "cm³", 
+                    hint: "底面の長方形の面積（たて × よこ）を出してから、高さをかけるよ！",
+                    exp: `まずは底面積！縦${w3} × 横${d3} = ${w3 * d3}cm² だね。<br>これに高さの${h3}をかけて、${w3 * d3} × ${h3} = ${w3 * d3 * h3} だクマ！✨` });
+
+                let r4 = getRandomInt(3, 8), h4 = getRandomInt(2, 5);
+                questions.push({ q: `底面の半径が ${r4}cm、高さが ${h4}cm の円柱の体積は？`, a: `${r4 * r4 * h4}π`, vis: "cylinder", unit: "cm³", 
+                    hint: "「半径 × 半径 × π」で底面積を出して、高さをかけてね！",
+                    exp: `底面積は ${r4} × ${r4} × π = ${r4 * r4}π だね。<br>これに高さの${h4}をかけて、${r4 * r4}π × ${h4} = ${r4 * r4 * h4}π だよ！🐻` });
+
+                let w5 = getRandomEven(2, 8), d5 = getRandomInt(3, 8), h5 = getRandomInt(3, 10);
+                questions.push({ q: `底面が底辺${w5}cm、高さ${d5}cmの三角形で、高さが${h5}cmの三角柱の体積は？`, a: `${w5 * d5 / 2 * h5}`, vis: "triangular-prism", unit: "cm³", 
+                    hint: "三角形の面積は「底辺 × 高さ ÷ 2」だよ！",
+                    exp: `三角形の面積は「底辺×高さ÷2」だよ。<br>${w5} × ${d5} ÷ 2 = ${w5 * d5 / 2}cm²。<br>それに高さ${h5}をかけて ${w5 * d5 / 2 * h5} だクマ！🍯` });
+
+            } else if (level === 2) {
+                let s1 = getRandomMultipleOf3(12, 30), h1 = getRandomInt(4, 10);
+                questions.push({ q: `底面積が ${s1}cm²、高さが ${h1}cm の角錐の体積は？`, a: `${s1 * h1 / 3}`, vis: "square-pyramid", unit: "cm³", 
+                    hint: "とんがっている錐体（すいたい）は、最後に「÷3」をするのを忘れないでね！",
+                    exp: `とんがっている錐体は「底面積 × 高さ ÷ 3」だよ。<br>${s1} × ${h1} ÷ 3 = ${s1 * h1 / 3} だクマ！🐻` });
+
+                let r2 = getRandomInt(2, 5), h2 = getRandomMultipleOf3(3, 9);
+                questions.push({ q: `底面の半径が ${r2}cm、高さが ${h2}cm の円錐の体積は？`, a: `${r2 * r2 * h2 / 3}π`, vis: "cone", unit: "cm³", 
+                    hint: "底面の円の面積（半径×半径×π）に高さをかけて、最後に ÷3 だよ！",
+                    exp: `円の面積は ${r2} × ${r2} × π = ${r2 * r2}π。<br>最後に3で割るのを忘れないでね！<br>${r2 * r2}π × ${h2} ÷ 3 = ${r2 * r2 * h2 / 3}π だクマ！✨` });
+
+                let w3 = getRandomInt(3, 6), h3 = getRandomMultipleOf3(3, 9);
+                questions.push({ q: `底面が1辺 ${w3}cm の正方形で、高さが ${h3}cm の正四角錐の体積は？`, a: `${w3 * w3 * h3 / 3}`, vis: "square-pyramid", unit: "cm³", 
+                    hint: "底面は正方形だから面積は「1辺 × 1辺」だね。それに高さをかけて ÷3！",
+                    exp: `底面の面積は ${w3} × ${w3} = ${w3 * w3} だね。<br>${w3 * w3} × 高さ${h3} ÷ 3 = ${w3 * w3 * h3 / 3} になるよ！🐾` });
+
+                let r4 = getRandomInt(4, 8), h4 = getRandomMultipleOf3(3, 9);
+                questions.push({ q: `底面の半径が ${r4}cm、高さが ${h4}cm の円錐の体積は？`, a: `${r4 * r4 * h4 / 3}π`, vis: "cone", unit: "cm³", 
+                    hint: "円錐だから、計算の最後は「÷3」だよ！",
+                    exp: `底面積は ${r4} × ${r4} × π = ${r4 * r4}π。<br>円錐だから ${r4 * r4}π × ${h4} ÷ 3 を計算して、${r4 * r4 * h4 / 3}π だクマ！🍯` });
+
+                let s5 = getRandomMultipleOf3(12, 30), h5 = getRandomInt(3, 8), v5 = s5 * h5 / 3;
+                questions.push({ q: `底面積が ${s5}cm² の角錐の体積が ${v5}cm³ のとき、高さは何cm？`, a: `${h5}`, vis: "square-pyramid", unit: "cm", 
+                    hint: "「底面積 × 高さ ÷ 3 = 体積」の公式に、分かっている数字を入れてみよう！",
+                    exp: `「底面積 × 高さ ÷ 3 = 体積」に当てはめよう！<br>${s5} × 高さ ÷ 3 = ${v5}。<br>${s5 / 3} × 高さ = ${v5} だから、高さは ${h5} だね！🐻` });
+
+            } else if (level === 3) {
+                let r1 = getRandomMultipleOf3(3, 6);
+                questions.push({ q: `半径が ${r1}cm の球の体積は？`, a: `${4 * r1 * r1 * r1 / 3}π`, vis: "sphere", unit: "cm³", 
+                    hint: "球の体積の公式は「4/3 × π × 半径³ (身の上に心配ある参上)」だよ！",
+                    exp: `球の体積は「4/3 × π × 半径³」だよ！<br>4/3 × π × ${r1}³ = 4/3 × ${r1 * r1 * r1} × π = ${4 * r1 * r1 * r1 / 3}π だクマ！🏀` });
+
+                let r2 = getRandomMultipleOf3(3, 6);
+                questions.push({ q: `半径が ${r2}cm の半球（球の半分）の体積は？`, a: `${2 * r2 * r2 * r2 / 3}π`, vis: "hemisphere", unit: "cm³", 
+                    hint: "まずは球全体の体積を出して、最後に半分（÷2）にしよう！",
+                    exp: `球全体の体積は 4/3 × π × ${r2}³ = ${4 * r2 * r2 * r2 / 3}π。<br>これを半分にして、${4 * r2 * r2 * r2 / 3}π ÷ 2 = ${2 * r2 * r2 * r2 / 3}π だクマ！🍉` });
+
+                let r3 = getRandomInt(2, 4), hc1 = getRandomInt(2, 5), hc2 = getRandomMultipleOf3(3, 6);
+                let v_cyl = r3 * r3 * hc1, v_cone = r3 * r3 * hc2 / 3;
+                questions.push({ q: `底面の半径が ${r3}cm、高さが ${hc1}cm の円柱の上に、同じ底面をもつ高さ ${hc2}cm の円錐をのせた立体の体積は？`, a: `${v_cyl + v_cone}π`, vis: "cone-on-cylinder", unit: "cm³", 
+                    hint: "「円柱の体積」と「円錐の体積」を別々に計算して、最後に足し算しよう！",
+                    exp: `円柱：${r3}²×π×${hc1} = ${v_cyl}π。<br>円錐：${r3}²×π×${hc2}÷3 = ${v_cone}π。<br>合わせて ${v_cyl}π + ${v_cone}π = ${v_cyl + v_cone}π だクマ！🏰` });
+
+                let r4 = getRandomInt(3, 8), h4 = getRandomInt(2, 6);
+                questions.push({ q: `体積が ${r4 * r4 * h4}π cm³ で、高さが ${h4}cm の円柱の底面の半径は何cm？`, a: `${r4}`, vis: "cylinder", unit: "cm", 
+                    hint: "底面積 × 高さ = 体積。底面積（半径×半径×π）を逆算して求めよう！",
+                    exp: `「底面積 × 高さ = 体積」だね。<br>底面積 × ${h4} = ${r4 * r4 * h4}π。底面積は ${r4 * r4}π。<br>半径×半径=${r4 * r4} だから、半径は ${r4}cm だクマ！🐻` });
+
+                let r5 = getRandomMultipleOf3(3, 9);
+                let v5 = 4 * r5 * r5 * r5 / 3;
+                questions.push({ q: `半径 ${r5}cm の球と同じ体積をもつ円柱があります。この円柱の底面の半径が ${r5}cm のとき、高さは何cm？`, a: `${4 * r5 / 3}`, vis: "sphere-and-cylinder", unit: "cm", 
+                    hint: "まずは球の体積を計算しよう。それが円柱の体積と同じになるよ！",
+                    exp: `球の体積は ${v5}π。円柱の底面積は ${r5}²×π = ${r5 * r5}π。<br>「${r5 * r5}π × 高さ = ${v5}π」だから、高さは ${4 * r5 / 3} だクマ！✨` });
+            }
+
+            return questions;
+        }
+
+        // --- 状態管理 ---
+        let currentLevel = 1;
+        let unlockedLevel = 1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let currentInput = "";
+        let currentQuestions = [];
+        const totalQuestions = 5;
+
+        // --- シンプルな立体図形の生成 ---
+        function getGeomShapeSVG(type) {
+            const mainColor = "#dcfce7";
+            const topColor = "#bbf7d0";
+            const sideColor = "#86efac";
+            const strokeColor = "#166534";
+            const strokeWidth = "2.5";
+            let svgContent = '';
+
+            switch(type) {
+                case 'cube':
+                    svgContent = `<polygon points="30,45 70,45 85,30 45,30" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><polygon points="30,45 70,45 70,85 30,85" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><polygon points="70,45 85,30 85,70 70,85" fill="${sideColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+                    break;
+                case 'cylinder':
+                    svgContent = `<path d="M 25,35 A 25,12 0 0,0 75,35 L 75,75 A 25,12 0 0,1 25,75 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><ellipse cx="50" cy="35" rx="25" ry="12" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+                    break;
+                case 'triangular-prism':
+                    svgContent = `<polygon points="50,40 25,25 75,25" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><polygon points="25,25 50,40 50,80 25,65" fill="${sideColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><polygon points="75,25 50,40 50,80 75,65" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+                    break;
+                case 'square-pyramid':
+                    svgContent = `
+                        <!-- 手前の面 -->
+                        <polygon points="50,15 20,70 50,85" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>
+                        <polygon points="50,15 50,85 80,70" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>
+                        <!-- 奥の点線 (透けさせる) -->
+                        <polyline points="20,70 50,55 80,70" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="4,4" stroke-linejoin="round" opacity="0.7"/>
+                        <line x1="50" y1="15" x2="50" y2="55" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="4,4" opacity="0.7"/>
+                    `;
+                    break;
+                case 'cone':
+                    svgContent = `<path d="M 25,75 A 25,12 0 0,0 75,75 L 50,20 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><ellipse cx="50" cy="75" rx="25" ry="12" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="3,3"/>`;
+                    break;
+                case 'sphere':
+                    svgContent = `<circle cx="50" cy="50" r="35" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><ellipse cx="50" cy="50" rx="35" ry="14" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="4,4" opacity="0.6"/><path d="M 15,50 A 35,14 0 0,0 85,50" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+                    break;
+                case 'hemisphere':
+                    svgContent = `<path d="M 15,50 A 35,35 0 0,0 85,50 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><ellipse cx="50" cy="50" rx="35" ry="12" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+                    break;
+                case 'cone-on-cylinder':
+                    svgContent = `<path d="M 30,55 A 20,8 0 0,0 70,55 L 70,85 A 20,8 0 0,1 30,85 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><path d="M 30,55 A 20,8 0 0,0 70,55 L 50,15 Z" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"/><ellipse cx="50" cy="55" rx="20" ry="8" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="2,2"/>`;
+                    break;
+                case 'sphere-and-cylinder':
+                    svgContent = `<circle cx="25" cy="50" r="20" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><ellipse cx="25" cy="50" rx="20" ry="8" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="3,3" opacity="0.6"/><path d="M 60,35 A 15,6 0 0,0 90,35 L 90,65 A 15,6 0 0,1 60,65 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><ellipse cx="75" cy="35" rx="15" ry="6" fill="${topColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/><text x="47" y="58" font-size="24" font-weight="bold" text-anchor="middle" fill="#166534">=</text>`;
+                    break;
+                default:
+                    svgContent = `<text x="50" y="65" font-size="50" font-weight="bold" text-anchor="middle" fill="#9ca3af">?</text>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full p-2 max-h-32 drop-shadow-sm">${svgContent}</svg>`;
+        }
+
+        // --- 画面切り替え ---
+        function hideAllScreens() {
+            document.getElementById('screen-title').classList.add('hidden');
+            document.getElementById('screen-level').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+        }
+
+        function showTitleToLevel() {
+            showLevelSelect();
+        }
+
+        function showLevelSelect() {
+            updateLevelButtons();
+            updateKumaDecoration();
+            hideAllScreens();
+            document.getElementById('screen-level').classList.remove('hidden');
+        }
+
+        function updateLevelButtons() {
+            for (let i = 2; i <= 3; i++) {
+                const btn = document.getElementById(`btn-level-${i}`);
+                const lock = document.getElementById(`lock-${i}`);
+                if (unlockedLevel >= i) {
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    lock.classList.add('hidden');
+                } else {
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    lock.classList.remove('hidden');
+                }
+            }
+        }
+
+        // --- ゲーム進行 ---
+        function startGame(level) {
+            if (level > unlockedLevel) return;
+            
+            currentLevel = level;
+            currentQuestionIndex = 0;
+            score = 0;
+            currentInput = "";
+            currentQuestions = generateQuestions(level);
+            
+            hideAllScreens();
+            document.getElementById('screen-game').classList.remove('hidden');
+            
+            const levelNames = {1: "🌱 初級", 2: "⭐ 中級", 3: "🔥 上級"};
+            document.getElementById('game-level-text').innerText = levelNames[level];
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            currentInput = "";
+            updateAnswerDisplay();
+            
+            const qData = currentQuestions[currentQuestionIndex];
+            
+            document.getElementById('game-progress-text').innerText = `第 ${currentQuestionIndex + 1} / ${totalQuestions} 問`;
+            document.getElementById('question-text').innerText = qData.q;
+            document.getElementById('unit-display').innerText = qData.unit;
+            
+            document.getElementById('vis-container').innerHTML = `<div class="bounce-in w-full h-full flex justify-center items-center" style="animation-duration: 1s;">${getGeomShapeSVG(qData.vis)}</div>`;
+        }
+
+        // --- ヒント機能 ---
+        function showHint() {
+            const hintText = currentQuestions[currentQuestionIndex].hint;
+            document.getElementById('hint-text').innerText = hintText;
+            document.getElementById('hint-modal').classList.remove('hidden');
+        }
+
+        function closeHint() {
+            document.getElementById('hint-modal').classList.add('hidden');
+        }
+
+        // --- 入力処理 ---
+        function inputNumber(num) {
+            if (currentInput.length < 5) {
+                currentInput += num;
+                updateAnswerDisplay();
+            }
+        }
+
+        function clearInput() {
+            currentInput = "";
+            updateAnswerDisplay();
+        }
+
+        function updateAnswerDisplay() {
+            document.getElementById('current-input').innerText = currentInput;
+        }
+
+        // --- 答え合わせ ---
+        function checkAnswer() {
+            if (currentInput === "") return;
+
+            const qData = currentQuestions[currentQuestionIndex];
+            const isCorrect = (currentInput === qData.a);
+            
+            if (isCorrect) {
+                score++;
+                showExplanation(isCorrect, qData);
+            } else {
+                document.getElementById('answer-display').classList.add('shake');
+                setTimeout(() => {
+                    document.getElementById('answer-display').classList.remove('shake');
+                    showExplanation(isCorrect, qData);
+                }, 400);
+            }
+        }
+
+        // --- 解説モーダル ---
+        function showExplanation(isCorrect, qData) {
+            const modal = document.getElementById('explanation-modal');
+            const icon = document.getElementById('explanation-icon');
+            const title = document.getElementById('explanation-title');
+            const cracker = document.getElementById('explanation-cracker');
+            
+            document.getElementById('explanation-correct-answer').innerText = qData.a;
+            document.getElementById('explanation-correct-unit').innerText = qData.unit;
+            document.getElementById('explanation-text').innerHTML = qData.exp;
+
+            if (isCorrect) {
+                icon.innerHTML = "";
+                title.innerHTML = "<span class='text-red-500'>大正解クマ！すごい！</span>";
+                cracker.classList.remove('hidden');
+            } else {
+                icon.innerHTML = "🐻💦";
+                title.innerHTML = "<span class='text-blue-500'>おしい！ドンマイ！</span>";
+                cracker.classList.add('hidden');
+            }
+            
+            updateKumaDecoration(); // モーダル内のくまちゃんにも飾りを反映
+            modal.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            document.getElementById('explanation-modal').classList.add('hidden');
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < totalQuestions) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        // --- 結果画面 ---
+        function showResult() {
+            hideAllScreens();
+            document.getElementById('screen-result').classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            const msg = document.getElementById('result-message');
+            const icon = document.getElementById('result-icon');
+            const fx = document.getElementById('result-fx');
+            const btnNext = document.getElementById('btn-next-level');
+            
+            // --- やりこみ要素の判定と付与 ---
+            let getNewItem = null;
+            if (score >= 4) { // 4点以上でクリア＆アイテムゲット
+                if (currentLevel === 1 && !unlockedItems.includes('leaf')) {
+                    unlockedItems.push('leaf');
+                    getNewItem = '🌱 葉っぱのかみかざり';
+                } else if (currentLevel === 2 && !unlockedItems.includes('ribbon')) {
+                    unlockedItems.push('ribbon');
+                    getNewItem = '🎀 蝶ネクタイ';
+                } else if (currentLevel === 3 && !unlockedItems.includes('crown')) {
+                    unlockedItems.push('crown');
+                    getNewItem = '👑 ピカピカの王冠';
+                }
+            }
+            
+            updateKumaDecoration(); // アイテムゲット直後に飾りを更新して表示
+
+            // メッセージ生成
+            if (score === 5) {
+                msg.innerHTML = "まんてん！<br>きみは もう空間図形マスターだクマ！🍯";
+                icon.innerText = "🐻";
+                fx.innerText = "🎊";
+            } else if (score >= 4) {
+                msg.innerHTML = "すごい！クリアだよ！<br>よくがんばったクマ！✨";
+                icon.innerText = "🐻";
+                fx.innerText = "🎉";
+            } else {
+                msg.innerHTML = "あともう少し！<br>くまちゃんと もういちど挑戦しよう！💪";
+                icon.innerText = "🐻";
+                fx.innerText = "🔥";
+            }
+
+            // 新しいアイテムゲット通知
+            if (getNewItem) {
+                msg.innerHTML += `<br><span class="text-pink-600 font-black mt-2 inline-block bounce-in">やったね！「${getNewItem}」をゲットしたよ！</span>`;
+            }
+
+            // 次のレベルへのアンロック処理
+            if (score >= 4) {
+                if (currentLevel < 3) {
+                    btnNext.classList.remove('hidden');
+                    if (unlockedLevel === currentLevel) {
+                        unlockedLevel++;
+                    }
+                } else {
+                    btnNext.classList.add('hidden');
+                    if (!getNewItem) { // アイテム通知がない場合のみ表示
+                         msg.innerHTML += "<br><span class='text-red-500'>ぜんぶクリア！ありがとうクマ！🏆</span>";
+                    }
+                }
+            } else {
+                btnNext.classList.add('hidden');
+            }
+        }
+
+        function goToNextLevel() {
+            startGame(currentLevel + 1);
+        }
+        
+        // 初期化時にくまちゃんの飾りを更新
+        updateKumaDecoration();
+
+    </script>
+</body>
+</html>
